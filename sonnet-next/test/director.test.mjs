@@ -10,6 +10,7 @@ import { nextScale, FrameTimer } from '../src/perf.js';
 import { formatDistance, kmh } from '../src/hud.js';
 import { mixAt, attenuate, trainGap } from '../src/audiomix.js';
 import { trainLength, TRAIN } from '../src/train.js';
+import { CAMERAS } from '../src/touch.js';
 
 test('director cuts every 6-10 s, never repeats a shot type, and visits all five cameras', () => {
   const d = new Director(11, 600); const seen = new Set(); let prev = ''; let t = 0;
@@ -98,4 +99,10 @@ test('audio mix model: finite, quieter far away, tighter inside the carriage', (
   assert.ok(attenuate({ s: 0, lat: 5 }, 0, 10) > attenuate({ s: 0, lat: 5 }, 400, 10) * 20);
   assert.equal(trainGap(1000, 900), 0); assert.ok(trainGap(1000, 1020) === 20 && trainGap(1000, 1000 - trainLength() - 5) === 5);
   assert.ok(TRAIN.cars === 6);
+});
+
+test('touch buttons cover every keyboard camera, in key order, with real shot types', () => {
+  assert.deepEqual(CAMERAS.map((c) => c[2]), ['1', '2', '3', '4', '5', '6']);
+  for (const [type] of CAMERAS) assert.doesNotThrow(() => shotCamera(makeShot(type, 2, 8, 3), 2), type);
+  assert.ok(CAMERAS.every(([, label]) => label.length <= 8), 'labels fit a phone-width button');
 });

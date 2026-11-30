@@ -2,34 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0806">
 <title>The Golden Line</title>
 <style>
   :root { --ink: #f6ead2; --gold: #e9b565; --glass: rgba(18, 12, 8, .34); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b0806; overflow: hidden; }
-  #stage { position: fixed; inset: 0; }
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  #stage { position: fixed; inset: 0; touch-action: none; }
   canvas { display: block; width: 100%; height: 100%; }
   body.director { cursor: none; }
-  #hud { position: fixed; inset: 0; pointer-events: none; color: var(--ink); font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; transition: opacity .6s ease; text-shadow: 0 1px 14px rgba(0,0,0,.55); }
+  #hud { position: fixed; inset: 0; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); pointer-events: none; color: var(--ink); font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; transition: opacity .6s ease; text-shadow: 0 1px 14px rgba(0,0,0,.55); }
   #hud.hidden { opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
   #hud.photo > :not(.hud-hint) { opacity: 0; visibility: hidden; }
   #hud > * { position: absolute; transition: opacity .4s ease; }
-  .hud-tl { left: clamp(18px, 3vw, 44px); top: clamp(16px, 2.6vw, 38px); }
+  .hud-tl { left: calc(var(--sl) + clamp(16px, 3vw, 44px)); top: calc(var(--st) + clamp(14px, 2.6vw, 38px)); }
   .hud-tl .clock { font-size: clamp(28px, 3.4vw, 48px); letter-spacing: .04em; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
   .hud-tl .sub { margin-top: 8px; font: 500 12px/1 "Inter", system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; opacity: .85; display: flex; align-items: center; gap: 10px; }
   .hud-tl .sub i { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); display: inline-block; }
-  .hud-tr { right: clamp(18px, 3vw, 44px); top: clamp(16px, 2.6vw, 38px); display: flex; gap: 10px; pointer-events: auto; }
+  .hud-tr { right: calc(var(--sr) + clamp(16px, 3vw, 44px)); top: calc(var(--st) + clamp(14px, 2.6vw, 38px)); display: flex; gap: 10px; pointer-events: auto; }
+  .hud-tr button[hidden] { display: none; }
   .hud-tr button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(246,234,210,.3); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--ink); cursor: pointer; display: grid; place-items: center; transition: background .2s, border-color .2s, transform .2s; }
   .hud-tr button:hover { background: rgba(233,181,101,.22); border-color: var(--gold); transform: translateY(-1px); }
   .hud-tr button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   .hud-tr svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .hud-tr button.off svg { opacity: .7; } .hud-tr button.off { border-style: dashed; }
-  .hud-bl { left: clamp(18px, 3vw, 44px); bottom: clamp(18px, 3vw, 40px); max-width: 46vw; }
+  .hud-bl { left: calc(var(--sl) + clamp(16px, 3vw, 44px)); bottom: calc(var(--sb) + clamp(18px, 3vw, 40px)); max-width: 46vw; }
   .hud-bl .label { font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; opacity: .7; }
   .hud-bl .station { margin-top: 8px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 500; letter-spacing: .02em; }
   .hud-bl .dist { margin-top: 3px; font: 500 13px/1.2 "Inter", system-ui, sans-serif; letter-spacing: .08em; color: var(--gold); font-variant-numeric: tabular-nums; }
-  .hud-br { right: clamp(18px, 3vw, 44px); bottom: clamp(14px, 2.6vw, 36px); text-align: right; }
+  .hud-br { right: calc(var(--sr) + clamp(16px, 3vw, 44px)); bottom: calc(var(--sb) + clamp(14px, 2.6vw, 36px)); text-align: right; }
   .speed span { font-size: clamp(44px, 5.6vw, 84px); font-weight: 500; line-height: .9; letter-spacing: -.01em; font-variant-numeric: tabular-nums lining-nums; }
   .speed small { margin-left: 8px; font: 500 12px/1 "Inter", system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; opacity: .75; }
   .hud-hint { left: 50%; bottom: 14px; transform: translateX(-50%); font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .12em; opacity: .62; white-space: nowrap; transition: opacity 1.2s ease; }
@@ -37,6 +40,30 @@
   #hud.photo .hud-hint { opacity: 0; }
   @media (max-width: 640px) { .hud-hint { display: none; } .hud-bl { max-width: 60vw; } }
   @media (prefers-reduced-motion: reduce) { #hud, #hud > * { transition: none; } }
+  /* ---- touch controls ---- */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; font-family: "Inter", system-ui, sans-serif; color: var(--ink); }
+  body.touch #touch { display: block; }
+  body.touch.photo #touch, body.touch.film #touch { display: none; }
+  #touch button { pointer-events: auto; border: 1px solid rgba(246,234,210,.3); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--ink); font: inherit; cursor: pointer; touch-action: none; transition: background .15s, border-color .15s, transform .1s; }
+  #touch button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .t-cams { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); display: flex; gap: 6px; }
+  .t-cams button { flex: 1 1 0; min-width: 0; height: 48px; border-radius: 14px; font-size: 10.5px; font-weight: 600; letter-spacing: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; white-space: nowrap; }
+  .t-cams button b { font-size: 10px; font-weight: 600; color: var(--gold); opacity: .85; }
+  .t-cams button.on { background: rgba(233,181,101,.3); border-color: var(--gold); }
+  .t-speed { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 12px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+  .t-speed button { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; }
+  .t-speed button.down { background: rgba(233,181,101,.35); border-color: var(--gold); transform: scale(.94); }
+  .t-speed svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .t-exit { display: none; position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); height: 46px; padding: 0 22px; border-radius: 23px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  body.director.peek .t-exit { display: block; }
+  body.director .t-cams, body.director .t-speed { display: none; }
+  /* the HUD makes room for the touch bar */
+  body.touch .hud-hint { display: none; }
+  body.touch .hud-bl { bottom: calc(var(--sb, 0px) + 74px); }
+  body.touch .hud-br { bottom: calc(var(--sb, 0px) + 66px); right: calc(var(--sr) + 84px); }
+  body.touch .hud-tr button { width: 46px; height: 46px; }
+  @media (max-width: 480px) { .hud-tl .sub { flex-wrap: wrap; max-width: 148px; row-gap: 5px; } .hud-tl .sub i { display: none; } body.touch .hud-tr { gap: 7px; } body.touch .hud-tr button { width: 42px; height: 42px; } .hud-tl .clock { font-size: 28px; } .hud-tl .sub { font-size: 10px; letter-spacing: .16em; } }
+  @media (orientation: portrait) { body.touch .hud-br { right: calc(var(--sr) + 16px); bottom: calc(var(--sb, 0px) + 126px); } body.touch .hud-bl { bottom: calc(var(--sb, 0px) + 74px); } .t-speed { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 178px); transform: none; flex-direction: row; right: calc(env(safe-area-inset-right, 0px) + 12px); } .t-speed button { width: 52px; height: 52px; } }
   #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0806; color: #e9b565; font: 500 12px "Inter", system-ui, sans-serif; letter-spacing: .4em; text-transform: uppercase; transition: opacity 1.2s ease; z-index: 5; }
   #boot.gone { opacity: 0; pointer-events: none; }
   body.film #boot, body.film #hud { display: none; }
@@ -45,6 +72,7 @@
 <body>
 <div id="stage"></div>
 <div id="hud" aria-label="Train HUD"></div>
+<div id="touch"></div>
 <div id="boot">The Golden Line</div>
 <script>/*APP*/</script>
 </body>

@@ -52,8 +52,8 @@ const GradeShader = {
     }`,
 };
 
-export function createPost(renderer, scene, camera, w, h) {
-  const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+export function createPost(renderer, scene, camera, w, h, samples = 4) {
+  const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const shafts = new ShaderPass(ShaftsShader); composer.addPass(shafts);
