@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Golden Line</title>
+<style>
+  :root { --ink: #f6ead2; --gold: #e9b565; --glass: rgba(18, 12, 8, .34); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0806; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body.director { cursor: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; color: var(--ink); font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; transition: opacity .6s ease; text-shadow: 0 1px 14px rgba(0,0,0,.55); }
+  #hud.hidden { opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
+  #hud.photo > :not(.hud-hint) { opacity: 0; visibility: hidden; }
+  #hud > * { position: absolute; transition: opacity .4s ease; }
+  .hud-tl { left: clamp(18px, 3vw, 44px); top: clamp(16px, 2.6vw, 38px); }
+  .hud-tl .clock { font-size: clamp(28px, 3.4vw, 48px); letter-spacing: .04em; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+  .hud-tl .sub { margin-top: 8px; font: 500 12px/1 "Inter", system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; opacity: .85; display: flex; align-items: center; gap: 10px; }
+  .hud-tl .sub i { width: 4px; height: 4px; border-radius: 50%; background: var(--gold); display: inline-block; }
+  .hud-tr { right: clamp(18px, 3vw, 44px); top: clamp(16px, 2.6vw, 38px); display: flex; gap: 10px; pointer-events: auto; }
+  .hud-tr button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(246,234,210,.3); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--ink); cursor: pointer; display: grid; place-items: center; transition: background .2s, border-color .2s, transform .2s; }
+  .hud-tr button:hover { background: rgba(233,181,101,.22); border-color: var(--gold); transform: translateY(-1px); }
+  .hud-tr button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .hud-tr svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .hud-tr button.off svg { opacity: .7; } .hud-tr button.off { border-style: dashed; }
+  .hud-bl { left: clamp(18px, 3vw, 44px); bottom: clamp(18px, 3vw, 40px); max-width: 46vw; }
+  .hud-bl .label { font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; opacity: .7; }
+  .hud-bl .station { margin-top: 8px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 500; letter-spacing: .02em; }
+  .hud-bl .dist { margin-top: 3px; font: 500 13px/1.2 "Inter", system-ui, sans-serif; letter-spacing: .08em; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .hud-br { right: clamp(18px, 3vw, 44px); bottom: clamp(14px, 2.6vw, 36px); text-align: right; }
+  .speed span { font-size: clamp(44px, 5.6vw, 84px); font-weight: 500; line-height: .9; letter-spacing: -.01em; font-variant-numeric: tabular-nums lining-nums; }
+  .speed small { margin-left: 8px; font: 500 12px/1 "Inter", system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase; opacity: .75; }
+  .hud-hint { left: 50%; bottom: 14px; transform: translateX(-50%); font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .12em; opacity: .62; white-space: nowrap; transition: opacity 1.2s ease; }
+  .hud-hint b { color: var(--gold); font-weight: 600; margin: 0 4px 0 12px; } .hud-hint.gone { opacity: 0; }
+  #hud.photo .hud-hint { opacity: 0; }
+  @media (max-width: 640px) { .hud-hint { display: none; } .hud-bl { max-width: 60vw; } }
+  @media (prefers-reduced-motion: reduce) { #hud, #hud > * { transition: none; } }
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0806; color: #e9b565; font: 500 12px "Inter", system-ui, sans-serif; letter-spacing: .4em; text-transform: uppercase; transition: opacity 1.2s ease; z-index: 5; }
+  #boot.gone { opacity: 0; pointer-events: none; }
+  body.film #boot, body.film #hud { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud" aria-label="Train HUD"></div>
+<div id="boot">The Golden Line</div>
+<script>/*APP*/</script>
+</body>
+</html>
