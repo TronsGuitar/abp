@@ -1,0 +1,57 @@
+{
+  "file": "sonnet-next-train.mp4",
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "note": "Each segment is a hard cut; trim by start/end seconds.",
+  "segments": [
+    {
+      "name": "Drone chase over the wheat, golden hour",
+      "type": "drone",
+      "start": 0,
+      "end": 8
+    },
+    {
+      "name": "Window seat",
+      "type": "window",
+      "start": 8,
+      "end": 16
+    },
+    {
+      "name": "Wide on the viaduct",
+      "type": "bridge",
+      "start": 16,
+      "end": 24
+    },
+    {
+      "name": "Trackside",
+      "type": "trackside",
+      "start": 24,
+      "end": 31
+    },
+    {
+      "name": "Out of the tunnel into the sun",
+      "type": "tunnel",
+      "start": 31,
+      "end": 39
+    },
+    {
+      "name": "Sunset in the fields",
+      "type": "fields",
+      "start": 39,
+      "end": 46
+    },
+    {
+      "name": "Dusk, lights on, trackside",
+      "type": "trackside",
+      "start": 46,
+      "end": 53
+    },
+    {
+      "name": "Dusk, viaduct wide, lights on",
+      "type": "bridge",
+      "start": 53,
+      "end": 60
+    }
+  ]
+}

@@ -16,6 +16,8 @@ down what looked fake or ugly), not by a separate sub-agent.
 
 ## Known weaknesses after round 5
 
+- In the opening drone shot two foreground poplars sit in front of the train for part of the shot (poplar placement is
+  seeded, not camera-aware). Found after the film was rendered; fixing it means a re-render.
 - Seats and trees are deliberately low-poly; close up they read as stylised, not photographic.
 - Window-seat light is mostly lamp glow; individual sun patches on the seats are weak at this sun angle.
 - The viaduct shot's train is small and mostly lost in haze (intended, but it could be a touch larger).

@@ -69,8 +69,9 @@ rendered offline from the same synth and mix model. Eight hard-cut segments (cut
 · wide on the viaduct · trackside through the forest · out of the tunnel into the sun · sunset in the fields · dusk
 trackside with lights on · dusk viaduct, lights on. `stills/` has a full-resolution frame from each.
 
-Software rendering was used (no GPU in the build container), so the film took about an hour to render; on a GPU the
-same script is much faster.
+Software rendering was used (no GPU in the build container), so the film took about 45 minutes to render with three
+workers; on a GPU the same script is much faster. The committed file is a 57 MB re-encode (crf 20, capped at 10 Mbps)
+of a much larger crf-14 master, because the film grain is expensive to encode.
 
 ## Limits worth knowing
 
