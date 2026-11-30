@@ -10,6 +10,10 @@ Open `index.html` — it is a single self-contained file (≈870 KB), no server 
 
 ## Controls
 
+**Touchscreens (phones and tablets)** get on-screen buttons for everything: a camera row along the bottom (Drone · Track · Viaduct · Seat · Tunnel · Sunset), ▲ / ▼ buttons you hold to speed up or slow down, and top-right buttons for director mode, fullscreen, photo mode and sound. Drag anywhere to look around (the view eases back when you let go). In director mode every control hides; tap the screen once to reveal *Exit director mode*. In photo mode, tap anywhere to bring the controls back. Phones automatically render with a lighter shadow map, fewer pixels and 2× instead of 4× anti-aliasing, and the portrait view widens the field of view; force touch mode on a desktop with `?touch`. Sound starts on your first tap.
+
+**Keyboard and mouse:**
+
 | Key / input | Action |
 |---|---|
 | `1` drone chase · `2` trackside · `3` viaduct wide · `4` window seat · `5` tunnel exit · `6` sunset fields | pick a camera (3 and 5 jump the train to the next viaduct / tunnel) |

@@ -14,6 +14,7 @@ import { TRAIN, pieceCentreOffset } from './train.js';
 import { eyeExposure, glare } from './exposure.js';
 import { FrameTimer, nextScale } from './perf.js';
 import { createHud } from './hud.js';
+import { createTouch, isTouchDevice } from './touch.js';
 import { townInfo, tunnelInfo, bridgeInfo, segmentIndex, segmentType, featureCenter } from './track.js';
 
 const params = new URLSearchParams(location.search);
@@ -26,6 +27,7 @@ class App {
   constructor() {
     const stage = document.getElementById('stage');
     this.film = FILM;
+    this.coarse = isTouchDevice();                       // phones/tablets: lighter shadows, fewer pixels, touch controls
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -35,7 +37,7 @@ class App {
     this.sky = createSky(); this.scene.add(this.sky);
     this.envScene = createEnvSky(); this.pmrem = new THREE.PMREMGenerator(this.renderer); this.envU = -1; this.envRT = null;
     this.hemi = new THREE.HemisphereLight(0xaac4ff, 0x6a5030, 0.6); this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xffb070, 3); this.sun.castShadow = true; this.shadowRes = params.has('lowshadow') ? 2048 : 4096;
+    this.sun = new THREE.DirectionalLight(0xffb070, 3); this.sun.castShadow = true; this.shadowRes = params.has('lowshadow') || this.coarse ? 2048 : 4096;
     this.sun.shadow.mapSize.set(this.shadowRes, this.shadowRes); this.sun.shadow.bias = -0.0003; this.sun.shadow.normalBias = 0.35;
     this.scene.add(this.sun, this.sun.target);
     this.world = new World(this.scene);
@@ -43,7 +45,7 @@ class App {
     this.smoke = createSmoke(); this.scene.add(this.smoke.mesh);
     this.size = { w: 1920, h: 1080, pr: 1 };
     this.post = null;
-    this.scale = 1; this.timer = new FrameTimer();
+    this.scale = this.coarse ? 0.8 : 1; this.timer = new FrameTimer();
     // simulation state
     this.mode = params.has('director') ? 'director' : 'manual';
     this.clock = 0; this.headS = 600; this.speed = TRAIN_SPEED; this.targetSpeed = TRAIN_SPEED;
@@ -67,12 +69,12 @@ class App {
 
   resize(force = false) {
     if (this.film) return;
-    const w = window.innerWidth, h = window.innerHeight, pr = Math.min(window.devicePixelRatio || 1, 1.75) * this.scale;
+    const w = window.innerWidth, h = window.innerHeight, pr = Math.min(window.devicePixelRatio || 1, this.coarse ? 1.5 : 1.75) * this.scale;
     this.setSize(w, h, pr);
   }
   setSize(w, h, pr) {
     this.size = { w, h, pr }; this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, !this.film || true);
-    if (!this.post) this.post = createPost(this.renderer, this.scene, this.camera, w * pr, h * pr);
+    if (!this.post) this.post = createPost(this.renderer, this.scene, this.camera, w * pr, h * pr, this.coarse ? 2 : 4);
     this.post.setSize(w, h, pr); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
@@ -104,7 +106,12 @@ class App {
     G.time.value = st.time;
     const cam = st.cam, c = this.camera;
     c.position.set(cam.pos[0], cam.pos[1], cam.pos[2] + O);
-    c.near = cam.interior ? 0.06 : 0.3; c.fov = cam.fov; c.updateProjectionMatrix();
+    c.near = cam.interior ? 0.06 : 0.3; c.fov = cam.fov;
+    if (c.aspect < 1.5) { // portrait / tablet: widen the vertical FOV so the train isn't squeezed into a thin slice
+      const k = 1 + 0.45 * (16 / 9 / c.aspect - 1);
+      c.fov = Math.min(88, (2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * k) * 180) / Math.PI);
+    }
+    c.updateProjectionMatrix();
     c.up.set(0, 1, 0); c.lookAt(cam.look[0], cam.look[1], cam.look[2] + O); if (cam.roll) c.rotateZ(cam.roll);
     if (st.lookOffset) { c.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), -st.lookOffset.yaw); c.rotateX(st.lookOffset.pitch); }
     c.updateMatrixWorld();
@@ -133,7 +140,7 @@ class App {
   // ----------------------------------------------------------------- manual mode
   setManualCamera(type, silent = false) {
     const m = this.manual, v = Math.max(8, this.speed), hs = this.headS;
-    m.type = type; m.t0 = this.clock; m.lookYaw = 0; m.lookPitch = 0;
+    m.type = type; m.t0 = this.clock; m.lookYaw = 0; m.lookPitch = 0; m.ty = 0; m.tp = 0; this.touch?.setActive(type);
     const seed = 3 + Math.floor(hs / 1000) % 7;
     if (type === 'trackside' || type === 'fields') {
       const camS = hs + Math.max(190, v * 8.5), k = segmentIndex(camS);
@@ -152,6 +159,7 @@ class App {
     let t;
     if (sh.type === 'trackside' || sh.type === 'bridge' || sh.type === 'fields') t = (this.headS - sh.headS0) / sh.v; else t = this.clock - m.t0;
     const cam = shotCamera(sh, t, this.headS);
+    if (this.coarse && !this.dragging) { const k = Math.pow(0.5, dt / 2.5); m.ty *= k; m.tp *= k; }   // the view eases back after a drag
     m.lookYaw += (m.ty - m.lookYaw) * Math.min(1, dt * 4); m.lookPitch += (m.tp - m.lookPitch) * Math.min(1, dt * 4);
     let lookOffset = null;
     if (sh.type === 'window' || sh.type === 'tunnel') lookOffset = { yaw: m.lookYaw, pitch: m.lookPitch };
@@ -245,18 +253,37 @@ class App {
       else if (k === 'escape' && this.photo) this.setPhoto(false);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    addEventListener('pointermove', (e) => { const m = this.manual; m.ty = clamp((e.clientX / innerWidth - 0.5) * 2, -1, 1) * (m.type === 'window' || m.type === 'tunnel' ? 1.9 : 1.4); m.tp = clamp((0.5 - e.clientY / innerHeight) * 2, -1, 1) * (m.type === 'window' || m.type === 'tunnel' ? 0.7 : 0.8); });
+    const stage = document.getElementById('stage'); let drag = null;
+    addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const m = this.manual; m.ty = clamp((e.clientX / innerWidth - 0.5) * 2, -1, 1) * (m.type === 'window' || m.type === 'tunnel' ? 1.9 : 1.4); m.tp = clamp((0.5 - e.clientY / innerHeight) * 2, -1, 1) * (m.type === 'window' || m.type === 'tunnel' ? 0.7 : 0.8); });
     addEventListener('pointerdown', () => this.ensureAudio());
+    const unlock = () => { this.ensureAudio(); if (this.audio && this.audio.ctx.state === 'suspended') this.audio.ctx.resume(); };
+    addEventListener('touchend', unlock, { passive: true }); addEventListener('click', unlock);   // iOS only unlocks audio from touchend/click
+    // touch: drag to look; a short tap reveals the way out of director mode or leaves photo mode
+    stage.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ty: this.manual.ty, tp: this.manual.tp, t: performance.now(), moved: 0 }; this.dragging = true; });
+    stage.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return; const m = this.manual, wide = m.type === 'window' || m.type === 'tunnel';
+      drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+      const dx = (e.clientX - drag.x) / innerWidth, dy = (e.clientY - drag.y) / innerHeight;
+      if (wide) { m.ty = clamp(drag.ty - dx * 3.4, -1.9, 1.9); m.tp = clamp(drag.tp + dy * 1.6, -0.7, 0.7); }   // inside: grab the view and turn your head
+      else { m.ty = clamp(drag.ty + dx * 2.6, -1.4, 1.4); m.tp = clamp(drag.tp - dy * 1.6, -0.8, 0.8); }        // outside: orbit the train
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return; const tap = drag.moved < 10 && performance.now() - drag.t < 450; drag = null; this.dragging = false;
+      if (!tap) return;
+      if (this.photo) this.setPhoto(false); else if (this.mode === 'director') this.touch?.peek();
+    };
+    stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', (e) => { if (drag && e.pointerId === drag.id) { drag = null; this.dragging = false; } });
+    stage.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('resize', () => this.resize());
     document.addEventListener('visibilitychange', () => { this.lastNow = undefined; });
   }
   setMode(mode) {
-    this.mode = mode; document.body.classList.toggle('director', mode === 'director');
+    this.mode = mode; document.body.classList.toggle('director', mode === 'director'); this.touch?.hidePeek();
     if (this.hud) { this.hud.show(mode === 'manual'); this.hud.photo(false); this.photo = false; }
     if (mode === 'director') { this.director = new Director(this.director.seed, this.headS); this.clock = 0; this.todOffset += 0; this.lastShot = null; }
     else this.setManualCamera('drone');
   }
-  setPhoto(on) { this.photo = on; this.hud?.photo(on); }
+  setPhoto(on) { this.photo = on; document.body.classList.toggle('photo', on); this.hud?.photo(on); }
   setSound(on) { this.soundOn = on; this.hud?.setSound(on); if (on) this.ensureAudio(); if (this.audio) this.audio.master.gain.setTargetAtTime(on ? 1 : 0, this.audio.ctx.currentTime, 0.2); }
 }
 
@@ -266,8 +293,18 @@ const boot = document.getElementById('boot');
 const ready = (async () => {
   await app.init();
   if (FILM) { document.body.classList.add('film'); return; }
-  app.hud = createHud({ onSound: () => app.setSound(!app.soundOn), onPhoto: () => app.setPhoto(!app.photo), onDirector: () => app.setMode('director') });
-  app.bindInput(); app.setMode(app.mode);
+  app.hud = createHud({ onSound: () => app.setSound(!app.soundOn), onPhoto: () => app.setPhoto(!app.photo), onDirector: () => app.setMode(app.mode === 'director' ? 'manual' : 'director'), onFullscreen: () => { const d = document, r = d.documentElement; if (!d.fullscreenElement && !d.webkitFullscreenElement) (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r); else (d.exitFullscreen || d.webkitExitFullscreen)?.call(d); } });
+  app.bindInput();
+  if (app.coarse) {
+    document.body.classList.add('touch');
+    app.touch = createTouch({
+      onCamera: (type) => { if (app.mode !== 'manual') app.setMode('manual'); app.setManualCamera(type); app.world.refresh(); app.world.pump(120); },
+      onHold: (k, down) => { if (down) app.keys.add(k); else app.keys.delete(k); },
+      onExit: () => app.setMode('manual'),
+    });
+    app.touch.setActive(app.manual.type);
+  }
+  app.setMode(app.mode);
   app.hud.show(app.mode === 'manual');
   const loop = (now) => { requestAnimationFrame(loop); try { app.frame(now); } catch (err) { console.error(err); } };
   requestAnimationFrame(loop);
